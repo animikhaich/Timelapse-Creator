@@ -264,7 +264,8 @@ jobs:
             patchelf \
             libxdo-dev \
             libssl-dev \
-            ffmpeg
+            ffmpeg \
+            zsync
 
       - name: Install Windows dependencies
         if: matrix.platform == 'windows-latest'
@@ -282,6 +283,9 @@ jobs:
         run: cargo install tauri-cli --version "^2.11.4" --locked
 
       - name: Build Tauri app
+        env:
+          # Embedded in the AppImage so AppImageUpdate can find newer releases (Linux only)
+          LDAI_UPDATE_INFORMATION: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|*_amd64.AppImage.zsync
         run: |
           cd src-tauri
           cargo tauri build --target ${{ matrix.target }}
@@ -326,13 +330,27 @@ jobs:
           "$APPIMAGE" --appimage-extract > /dev/null
           test -e squashfs-root/.DirIcon || { echo "Error: .DirIcon is missing or broken"; exit 1; }
 
+      # GitHub turns spaces in asset names into dots, so rename first to keep the .zsync accurate
+      - name: Create AppImage update file
+        if: matrix.platform == 'ubuntu-22.04'
+        id: zsync
+        run: |
+          SOURCE="${{ steps.linux_paths.outputs.appimage }}"
+          NAME=$(basename "$SOURCE" | tr ' ' '.')
+          mkdir -p release-assets
+          cp "$SOURCE" "release-assets/$NAME"
+          cd release-assets
+          zsyncmake -u "$NAME" -o "$NAME.zsync" "$NAME"
+          echo "appimage=release-assets/$NAME" >> $GITHUB_OUTPUT
+
       - name: Upload to Release (Linux)
         if: needs.create-release.outputs.release_tag != '' && matrix.platform == 'ubuntu-22.04'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload "${{ needs.create-release.outputs.release_tag }}" \
-            "${{ steps.linux_paths.outputs.appimage }}" \
+            "${{ steps.zsync.outputs.appimage }}" \
+            "${{ steps.zsync.outputs.appimage }}.zsync" \
             "${{ steps.linux_paths.outputs.deb }}" \
             --clobber
 

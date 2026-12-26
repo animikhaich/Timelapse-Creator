@@ -12,7 +12,7 @@
 <p align="center">
     <img src="assets/icon.png" alt="Logo" width="150" height="150">
 
-  <h2 align="center">Timelapse Creator</h2>
+  <h1 align="center">Timelapse Creator</h1>
 
   <p align="center">
     A blazing-fast, cross-platform desktop application for creating beautiful timelapses from videos.

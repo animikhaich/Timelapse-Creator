@@ -236,13 +236,24 @@ describe('App Component', () => {
     render(<App />);
     
     const themeBtn = screen.getByTitle('Toggle theme');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    
-    await user.click(themeBtn);
-    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
     
     await user.click(themeBtn);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+    
+    await user.click(themeBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('starts dark when the system prefers dark', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    vi.unstubAllGlobals();
   });
 });
 

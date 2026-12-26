@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Moon, Sun, Upload, Play, FolderOpen, Film, Clock, CheckCircle, AlertCircle } from "lucide-react";
@@ -55,13 +55,28 @@ const SPEED_OPTIONS = [
   { value: "1000", label: "1000× Faster" },
 ];
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
 function App() {
   const [selectedFiles, setSelectedFiles] = useState<VideoInfo[]>([]);
   const [speedMultiplier, setSpeedMultiplier] = useState<string>("");
   const [isConverting, setIsConverting] = useState(false);
   const [progress, setProgress] = useState<ProgressEvent | null>(null);
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => window.matchMedia?.(DARK_QUERY).matches ?? false);
+  const themeChosenByUser = useRef(false);
   const [lastOutputDir, setLastOutputDir] = useState<string | null>(null);
+
+  // Follow the system theme until the user picks one with the toggle
+  useEffect(() => {
+    const query = window.matchMedia?.(DARK_QUERY);
+    if (!query) return;
+
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!themeChosenByUser.current) setIsDark(event.matches);
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
 
   // Initialize theme
   useEffect(() => {
@@ -148,7 +163,10 @@ function App() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => setIsDark(!isDark)}
+          onClick={() => {
+            themeChosenByUser.current = true;
+            setIsDark(!isDark);
+          }}
           title="Toggle theme"
         >
           {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
