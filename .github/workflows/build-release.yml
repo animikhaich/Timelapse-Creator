@@ -278,7 +278,8 @@ jobs:
           npm ci
 
       - name: Install Tauri CLI
-        run: cargo install tauri-cli --locked
+        # 2.11.4 is the first version that always writes a working .DirIcon into AppImages
+        run: cargo install tauri-cli --version "^2.11.4" --locked
 
       - name: Build Tauri app
         run: |
@@ -315,6 +316,15 @@ jobs:
           
           echo "exe=$EXE" >> $GITHUB_OUTPUT
           echo "msi=$MSI" >> $GITHUB_OUTPUT
+
+      # The AppImage catalog rejects an AppImage whose .DirIcon is missing or a broken link
+      - name: Verify AppImage icon
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          APPIMAGE=$(realpath "${{ steps.linux_paths.outputs.appimage }}")
+          cd "$(mktemp -d)"
+          "$APPIMAGE" --appimage-extract > /dev/null
+          test -e squashfs-root/.DirIcon || { echo "Error: .DirIcon is missing or broken"; exit 1; }
 
       - name: Upload to Release (Linux)
         if: needs.create-release.outputs.release_tag != '' && matrix.platform == 'ubuntu-22.04'
