@@ -290,7 +290,7 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         id: linux_paths
         run: |
-          APPIMAGE=$(find src-tauri/target -name '*.AppImage' | head -1)
+          APPIMAGE=$(find src-tauri/target -path '*/release/bundle/appimage/*.AppImage' | head -1)
           DEB=$(find src-tauri/target -name '*.deb' | head -1)
           
           if [ -z "$APPIMAGE" ] || [ -z "$DEB" ]; then
